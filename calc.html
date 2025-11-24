@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Kalkulator BODMAS</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      background: #f0f0f0;
+    }
+
+    .calculator {
+      width: 100%;
+      max-width: 400px;
+      padding: 20px;
+      background: #222;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+
+    .display {
+      width: 100%;
+      height: 80px;
+      background: #333;
+      color: white;
+      font-size: 2rem;
+      text-align: right;
+      padding: 15px;
+      border: none;
+      border-radius: 8px;
+      margin-bottom: 15px;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .history {
+      height: 20px;
+      color: #aaa;
+      font-size: 0.9rem;
+      text-align: right;
+      margin-bottom: 5px;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    button {
+      height: 60px;
+      font-size: 1.3rem;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      background: #444;
+      color: white;
+      transition: background 0.2s;
+    }
+
+    button:hover {
+      background: #555;
+    }
+
+    .operator {
+      background: #ff9500;
+    }
+
+    .operator:hover {
+      background: #ffaa33;
+    }
+
+    .equals {
+      background: #ff9500;
+      grid-column: span 2;
+    }
+
+    .clear, .memory {
+      background: #a6a6a6;
+      color: black;
+    }
+
+    .clear:hover, .memory:hover {
+      background: #bbb;
+    }
+
+    @media (max-width: 480px) {
+      .calculator {
+        padding: 15px;
+      }
+      button {
+        height: 55px;
+        font-size: 1.2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="calculator">
+    <div class="history" id="history"></div>
+    <input type="text" class="display" id="display" readonly />
+
+    <div class="buttons">
+     
+      <button class="memory" onclick="memoryClear()">MC</button>
+      <button class="memory" onclick="memoryRecall()">MR</button>
+      <button class="memory" onclick="memoryAdd()">M+</button>
+      <button class="memory" onclick="memorySubtract()">M-</button>
+
+    
+      <button class="clear" onclick="clearAll()">C</button>
+      <button class="clear" onclick="clearEntry()">CE</button>
+      <button class="operator" onclick="appendToDisplay('÷')">÷</button>
+      <button class="operator" onclick="appendToDisplay('×')">×</button>
+
+      <button onclick="appendToDisplay('7')">7</button>
+      <button onclick="appendToDisplay('8')">8</button>
+      <button onclick="appendToDisplay('9')">9</button>
+      <button class="operator" onclick="appendToDisplay('−')">−</button>
+
+   
+      <button onclick="appendToDisplay('4')">4</button>
+      <button onclick="appendToDisplay('5')">5</button>
+      <button onclick="appendToDisplay('6')">6</button>
+      <button class="operator" onclick="appendToDisplay('+')">+</button>
+
+    
+      <button onclick="appendToDisplay('1')">1</button>
+      <button onclick="appendToDisplay('2')">2</button>
+      <button onclick="appendToDisplay('3')">3</button>
+      <button onclick="appendToDisplay('.')">.</button>
+
+   
+      <button onclick="appendToDisplay('0')">0</button>
+      <button class="equals" onclick="calculate()">=</button>
+    </div>
+  </div>
+
+  <script>
+    let memory = 0;
+    let history = [];
+    const display = document.getElementById('display');
+    const historyEl = document.getElementById('history');
+
+    function updateDisplay() {
+      display.value = display.value || '0';
+      historyEl.textContent = history.join(' | ');
+    }
+
+    function appendToDisplay(value) {
+     
+      if (display.value === '0' && !['+', '−', '×', '÷', '.'].includes(value)) {
+        display.value = value;
+      } else {
+        
+        const lastChar = display.value.slice(-1);
+        if (['+', '−', '×', '÷'].includes(lastChar) && ['+', '−', '×', '÷'].includes(value)) {
+          display.value = display.value.slice(0, -1) + value;
+        } else if (value === '.' && lastChar === '.') {
+          
+          return;
+        } else {
+          display.value += value;
+        }
+      }
+      updateDisplay();
+    }
+
+    function clearAll() {
+      display.value = '0';
+      updateDisplay();
+    }
+
+    function clearEntry() {
+      display.value = '0';
+      updateDisplay();
+    }
+
+    function evaluateExpression(expr) {
+      if (!expr) return '0';
+
+      expr = expr.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
+
+      if (!/^[\d+\-*/.() ]+$/.test(expr)) {
+        throw new Error('Invalid characters');
+      }
+
+      try {
+    
+        const tokens = expr.match(/(\d+\.?\d*|\+|\-|\*|\/)/g);
+        if (!tokens || tokens.length === 0) throw new Error('Invalid expression');
+
+        const values = [];
+        const ops = [];
+
+        for (let i = 0; i < tokens.length; i++) {
+          const token = tokens[i].trim();
+          if (token === '') continue;
+
+          if (!isNaN(token)) {
+            values.push(parseFloat(token));
+          } else if (token === '+' || token === '-') {
+            ops.push(token);
+          } else if (token === '*' || token === '/') {
+            const lastValue = values.pop();
+            const nextValue = parseFloat(tokens[++i]);
+            if (token === '*') {
+              values.push(lastValue * nextValue);
+            } else {
+              if (nextValue === 0) throw new Error('Division by zero');
+              values.push(lastValue / nextValue);
+            }
+          }
+        }
+
+        let result = values[0];
+        for (let i = 0; i < ops.length; i++) {
+          if (ops[i] === '+') {
+            result += values[i + 1];
+          } else {
+            result -= values[i + 1];
+          }
+        }
+
+        return parseFloat(result.toFixed(10)).toString();
+      } catch (e) {
+        if (e.message.includes('Division by zero')) {
+          throw e;
+        }
+        throw new Error('Invalid expression');
+      }
+    }
+
+    function calculate() {
+      const expr = display.value
+        .replace(/ /g, '')
+        .replace(/--/g, '+')
+        .replace(/\+\+/g, '+');
+
+      if (expr === '0') return;
+
+      try {
+        const result = evaluateExpression(expr);
+   
+        const displayExpr = expr.replace(/\*/g, '×').replace(/\//g, '÷').replace(/-/g, '−');
+        history.unshift(`${displayExpr} = ${result}`);
+        if (history.length > 5) history.pop();
+
+        display.value = result;
+        updateDisplay();
+      } catch (e) {
+        if (e.message === 'Division by zero') {
+          alert('Error: Pembagian dengan nol!');
+        } else {
+          alert('Ekspresi tidak valid!');
+        }
+        clearAll();
+      }
+    }
+
+    function memoryAdd() {
+      const val = parseFloat(display.value);
+      if (!isNaN(val)) memory += val;
+    }
+
+    function memorySubtract() {
+      const val = parseFloat(display.value);
+      if (!isNaN(val)) memory -= val;
+    }
+
+    function memoryRecall() {
+      display.value = String(memory);
+      updateDisplay();
+    }
+
+    function memoryClear() {
+      memory = 0;
+    }
+
+   
+    document.addEventListener('keydown', (e) => {
+      if (e.key >= '0' && e.key <= '9') {
+        appendToDisplay(e.key);
+      } else if (e.key === '.') {
+        appendToDisplay('.');
+      } else if (e.key === '+') {
+        appendToDisplay('+');
+      } else if (e.key === '-') {
+        appendToDisplay('−'); 
+      } else if (e.key === '*') {
+        appendToDisplay('×');
+      } else if (e.key === '/') {
+        appendToDisplay('÷');
+      } else if (e.key === 'Enter' || e.key === '=') {
+        calculate();
+      } else if (e.key === 'Escape') {
+        clearAll();
+      } else if (e.key === 'Backspace') {
+        if (display.value.length > 1) {
+          display.value = display.value.slice(0, -1);
+        } else {
+          display.value = '0';
+        }
+        updateDisplay();
+      }
+    });
+
+    clearAll();
+  </script>
+</body>
+</html>
